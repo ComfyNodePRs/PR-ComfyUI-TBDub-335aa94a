@@ -1,0 +1,45 @@
+{
+ "1": {
+  "class_type": "LoadVideo",
+  "inputs": {
+   "file": "tbdub_example_video.mp4"
+  }
+ },
+ "3": {
+  "class_type": "TBDubRuntime",
+  "inputs": {
+   "runtime_id": "windows-native",
+   "memory_mode": "runtime default",
+   "decode_mode": "frame_chunks"
+  }
+ },
+ "4": {
+  "class_type": "TBDubPreprocess",
+  "inputs": {
+   "runtime": [
+    "3",
+    0
+   ],
+   "video": [
+    "1",
+    0
+   ],
+   "face_mode": "full_frame",
+   "start_frame": 0,
+   "multiple_faces": "refuse",
+   "fps_policy": "resample_to_25"
+  }
+ },
+ "5": {
+  "class_type": "SaveVideo",
+  "inputs": {
+   "video": [
+    "4",
+    0
+   ],
+   "filename_prefix": "tbdub/crop_preview",
+   "format": "auto",
+   "format.codec": "auto"
+  }
+ }
+}

@@ -1,0 +1,35 @@
+# Files excluded from the Comfy Registry package (gitignore syntax, applied on top of .gitignore). The installed node
+# needs the ComfyUI package, the runtime scripts, the example config, workflows, docs and license files.
+
+# Tests and CI
+tests/
+.github/
+.gitignore
+.comfyignore
+.gitattributes
+
+# Maintainer tooling (reference / verification drivers)
+tools/
+
+# Raw measurement records (summarised in docs/MEMORY.md and docs/TESTING.md)
+docs/results/
+
+# Never packaged (also untracked/ignored, listed for safety)
+*.safetensors
+*.ckpt
+*.pt
+*.pth
+*.bin
+*.task
+*.mp4
+*.webm
+*.mkv
+*.mov
+*.wav
+*.mp3
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+tbdub.runtimes.json
+.gitleaks.toml

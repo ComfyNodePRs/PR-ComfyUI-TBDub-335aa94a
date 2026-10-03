@@ -1,0 +1,357 @@
+{
+ "method": "official inference.py (tools/official_reference.py) vs the wrapper (tools/run_e2e.py / ComfyUI), same inputs, seed 42, memory_mode stream, decode_mode frame_chunks on both sides; final latents and every pre-encode frame compared by SHA-256",
+ "runs": {
+  "fullframe_5s_2clips": {
+   "reference": "s9_ref_full_5s_p4",
+   "job": "job-20261004-011602-29dee1fa449d",
+   "latents_bit_exact": true,
+   "latent_shape": [
+    1,
+    48,
+    38,
+    32,
+    32
+   ],
+   "frames": {
+    "frames": 126,
+    "width": 1280,
+    "height": 720,
+    "padded_to_even": false,
+    "frames_sha256": "6f7cf81254fa77a106eb3479bee8cc4bb9b437636e6f78a0acd7a353060533d2",
+    "encode_s": 1.356
+   },
+   "frames_identical": true,
+   "first_differing_frame": null,
+   "mediapipe_bboxes_identical": true,
+   "faces": {
+    "mode": "full_frame",
+    "backend": "mediapipe_full_range_sparse_v2",
+    "mediapipe": "0.10.21",
+    "delegate": "CPU",
+    "frames": 150,
+    "detected_frames": 150,
+    "landmark_frames": 150,
+    "interpolated_frames": 0,
+    "crop_mode": 1,
+    "frames_with_multiple_faces": 0,
+    "first_multiple_face_frames": [],
+    "multiple_faces_policy": "refuse",
+    "first_bbox": [
+     473,
+     226,
+     893,
+     646
+    ],
+    "seconds": 7.95
+   },
+   "counts": {
+    "clips": 2,
+    "dit_calls": 4,
+    "vae_encode_calls": 3,
+    "vae_decode_calls": 1,
+    "hubert_feature_calls": 1
+   },
+   "per_clip": [
+    {
+     "clip": 1,
+     "seconds": 15.295,
+     "dit_calls": 2,
+     "seed": 42,
+     "audio_start": -5,
+     "motion_from": "pre-roll frames"
+    },
+    {
+     "clip": 2,
+     "seconds": 13.439,
+     "dit_calls": 2,
+     "seed": 43,
+     "audio_start": 67,
+     "motion_from": "latents"
+    }
+   ],
+   "plan": {
+    "output_frames": 126,
+    "audio_frames_floor": 126,
+    "clip_grid_length": 149,
+    "clips": 2,
+    "frames_per_clip": 77,
+    "motion_frames": 5,
+    "stride": 72,
+    "reference_frames_needed": 144,
+    "source_frames_after_start": 150,
+    "start_frame": 0,
+    "pingpong_frames_in_output": 0,
+    "pingpong_frames_reference_only": 0,
+    "note": "output frames = min(floor(audio_seconds*25), clip grid) as in the official script; start_frame skips source frames only, the driving audio always starts at 0"
+   },
+   "verify": {
+    "video": {
+     "codec": "h264",
+     "frames": 126,
+     "width": 1280,
+     "height": 720,
+     "fps": 25,
+     "seconds": 5.04,
+     "pix_fmt": "yuv420p"
+    },
+    "audio": {
+     "codec": "aac",
+     "sample_rate": 24000,
+     "channels": 1,
+     "decoded_seconds": 5.0773,
+     "driving_seconds": 5.06,
+     "extends_past_last_frame_s": 0.0373
+    }
+   },
+   "timings": {
+    "import_s": 3.706,
+    "preprocess_s": 7.947,
+    "load_s": 2.197,
+    "final_decode_s": 25.172,
+    "generate_s": 80.806,
+    "verify_s": 1.356,
+    "total_s": 97.967
+   },
+   "source": {
+    "file": "source.mp4",
+    "bytes": 1477629,
+    "container": "mov,mp4,m4a,3gp,3g2,mj2",
+    "codec": "h264",
+    "width": 1280,
+    "height": 720,
+    "rotation": 0,
+    "frames": 150,
+    "r_frame_rate": "25/1",
+    "avg_frame_rate": "25/1",
+    "seconds": 6.0,
+    "constant_25fps": true,
+    "audio_streams_ignored": 1
+   },
+   "fps": {
+    "converted": false
+   },
+   "decode_mode": "frame_chunks",
+   "memory_mode": "stream",
+   "attention_backend": "torch_sdpa",
+   "patches": [
+    "P1",
+    "P2",
+    "P3",
+    "P4"
+   ],
+   "prediction_stages": {
+    "load": 7.69,
+    "denoise": 10.39,
+    "vae_encode": 10.39,
+    "final_decode": 14.7,
+    "after_decode": 9.47
+   },
+   "memory": {
+    "process_peak_private_gib": 14.125,
+    "system_commit_at_start_gib": 74.49,
+    "system_commit_peak_gib": 85.61,
+    "cuda_phases": {
+     "load": {
+      "peak_allocated_gib": 2.507,
+      "peak_reserved_gib": 2.516
+     },
+     "denoise_clips": {
+      "peak_allocated_gib": 5.817,
+      "peak_reserved_gib": 6.271
+     },
+     "final_decode": {
+      "peak_allocated_gib": 7.013,
+      "peak_reserved_gib": 9.01,
+      "reserved_after_release_gib": 4.244
+     }
+    }
+   },
+   "output_sha256": "e36c8bfbb0b32778f5c71de4559e9309040574aa35d55ca39ab8aeb5ceb5cda6"
+  },
+  "fullframe_5s_comfyui_queue": null,
+  "cropped_2s_1clip": {
+   "reference_final_latents_sha256": "c98229cda22b7fbf65e86acdb59a0c840a7ca4232d26294e94d9ce0cdcd61747",
+   "wrapper_final_latents_sha256": "c98229cda22b7fbf65e86acdb59a0c840a7ca4232d26294e94d9ce0cdcd61747",
+   "reference_frames_sha256": "b57ffb5ebd8dd30c01e90eb928bfbc5124af0539fc446d4b393b1d2329be2dd3",
+   "wrapper_frames_sha256": "b57ffb5ebd8dd30c01e90eb928bfbc5124af0539fc446d4b393b1d2329be2dd3",
+   "frames": 49,
+   "counts": {
+    "clips": 1,
+    "dit_calls": 2,
+    "vae_encode_calls": 2,
+    "vae_decode_calls": 1,
+    "hubert_feature_calls": 1
+   },
+   "verify": {
+    "video": {
+     "codec": "h264",
+     "frames": 49,
+     "width": 512,
+     "height": 512,
+     "fps": 25,
+     "seconds": 1.96,
+     "pix_fmt": "yuv420p"
+    },
+    "audio": {
+     "codec": "aac",
+     "sample_rate": 24000,
+     "channels": 1,
+     "decoded_seconds": 2.0053,
+     "driving_seconds": 1.99,
+     "extends_past_last_frame_s": 0.0453
+    }
+   },
+   "memory": {
+    "admission": {
+     "prediction": {
+      "memory_mode": "stream",
+      "decode_mode": "frame_chunks",
+      "decoded_frames": 77,
+      "host_frames_gib": 0.51,
+      "stages": {
+       "load": 7.7,
+       "denoise": 10.4,
+       "vae_encode": 10.4,
+       "final_decode": 14.9
+      },
+      "peak_gib": 14.9
+     },
+     "process_private_now_gib": 2.68,
+     "additional_gib": 12.22,
+     "snapshot": {
+      "measurable": true,
+      "source": "GetPerformanceInfo",
+      "t": 1102997.234,
+      "total_gib": 63.39,
+      "available_gib": 23.64,
+      "commit_gib": 74.23,
+      "commit_limit_gib": 93.28,
+      "commit_pct": 79.58,
+      "commit_enforced": true
+     },
+     "decision": "ok: 74.2 + 12.2 GiB <= 86.6 GiB; available 23.6 GiB",
+     "admitted": true
+    },
+    "process_peak_private_gib": 14.468,
+    "system_commit_at_start_gib": 74.23,
+    "system_commit_peak_gib": 86.35,
+    "cuda_phases": {
+     "load": {
+      "peak_allocated_gib": 2.507,
+      "peak_reserved_gib": 2.516
+     },
+     "denoise_clips": {
+      "peak_allocated_gib": 5.807,
+      "peak_reserved_gib": 6.24
+     },
+     "final_decode": {
+      "peak_allocated_gib": 6.9,
+      "peak_reserved_gib": 9.0
+     }
+    }
+   }
+  },
+  "cropped_4s_2clips": {
+   "reference_final_latents_sha256": "6f0b011a833c5279f19a728c2854d9fdb50d7f5b76706f71751830c0c8130190",
+   "wrapper_final_latents_sha256": "6f0b011a833c5279f19a728c2854d9fdb50d7f5b76706f71751830c0c8130190",
+   "reference_frames_sha256": "7e208aea0bc49a26157dc6b1b2fd64ff6c15a83715827b7baded4b6c6c9376f5",
+   "wrapper_frames_sha256": "7e208aea0bc49a26157dc6b1b2fd64ff6c15a83715827b7baded4b6c6c9376f5",
+   "frames": 103,
+   "counts": {
+    "clips": 2,
+    "dit_calls": 4,
+    "vae_encode_calls": 3,
+    "vae_decode_calls": 1,
+    "hubert_feature_calls": 1
+   },
+   "per_clip": [
+    {
+     "clip": 1,
+     "seconds": 15.236,
+     "dit_calls": 2,
+     "seed": 42,
+     "audio_start": -5,
+     "motion_from": "pre-roll frames"
+    },
+    {
+     "clip": 2,
+     "seconds": 13.52,
+     "dit_calls": 2,
+     "seed": 43,
+     "audio_start": 67,
+     "motion_from": "latents"
+    }
+   ],
+   "verify": {
+    "video": {
+     "codec": "h264",
+     "frames": 103,
+     "width": 512,
+     "height": 512,
+     "fps": 25,
+     "seconds": 4.12,
+     "pix_fmt": "yuv420p"
+    },
+    "audio": {
+     "codec": "aac",
+     "sample_rate": 24000,
+     "channels": 1,
+     "decoded_seconds": 4.1387,
+     "driving_seconds": 4.12,
+     "extends_past_last_frame_s": 0.0187
+    }
+   },
+   "memory": {
+    "admission": {
+     "prediction": {
+      "memory_mode": "stream",
+      "decode_mode": "frame_chunks",
+      "decoded_frames": 149,
+      "host_frames_gib": 0.17,
+      "stages": {
+       "load": 7.36,
+       "denoise": 10.06,
+       "vae_encode": 10.06,
+       "final_decode": 14.38,
+       "after_decode": 8.07
+      },
+      "peak_gib": 14.38
+     },
+     "process_private_now_gib": 2.68,
+     "additional_gib": 11.7,
+     "snapshot": {
+      "measurable": true,
+      "source": "GetPerformanceInfo",
+      "t": 1103439.546,
+      "total_gib": 63.39,
+      "available_gib": 23.71,
+      "commit_gib": 74.19,
+      "commit_limit_gib": 93.28,
+      "commit_pct": 79.53,
+      "commit_enforced": true
+     },
+     "decision": "ok: 74.2 + 11.7 GiB <= 86.6 GiB; available 23.7 GiB",
+     "admitted": true
+    },
+    "process_peak_private_gib": 13.684,
+    "system_commit_at_start_gib": 74.19,
+    "system_commit_peak_gib": 85.23,
+    "cuda_phases": {
+     "load": {
+      "peak_allocated_gib": 2.507,
+      "peak_reserved_gib": 2.516
+     },
+     "denoise_clips": {
+      "peak_allocated_gib": 5.817,
+      "peak_reserved_gib": 6.271
+     },
+     "final_decode": {
+      "peak_allocated_gib": 7.013,
+      "peak_reserved_gib": 9.01,
+      "reserved_after_release_gib": 4.244
+     }
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,57 @@
+{
+ "1": {
+  "class_type": "LoadVideo",
+  "inputs": {
+   "file": "tbdub_example_video.mp4"
+  }
+ },
+ "2": {
+  "class_type": "LoadAudio",
+  "inputs": {
+   "audio": "tbdub_example_speech.wav"
+  }
+ },
+ "3": {
+  "class_type": "TBDubRuntime",
+  "inputs": {
+   "runtime_id": "windows-native",
+   "memory_mode": "runtime default",
+   "decode_mode": "frame_chunks"
+  }
+ },
+ "4": {
+  "class_type": "TBDubGenerate",
+  "inputs": {
+   "runtime": [
+    "3",
+    0
+   ],
+   "video": [
+    "1",
+    0
+   ],
+   "audio": [
+    "2",
+    0
+   ],
+   "face_mode": "full_frame",
+   "seed": 42,
+   "start_frame": 0,
+   "allow_pingpong": false,
+   "multiple_faces": "refuse",
+   "fps_policy": "resample_to_25"
+  }
+ },
+ "5": {
+  "class_type": "SaveVideo",
+  "inputs": {
+   "video": [
+    "4",
+    0
+   ],
+   "filename_prefix": "tbdub/dubbed",
+   "format": "auto",
+   "format.codec": "auto"
+  }
+ }
+}

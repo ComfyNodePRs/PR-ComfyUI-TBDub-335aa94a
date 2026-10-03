@@ -1,0 +1,30 @@
+{
+ "schema_version": 1,
+ "runtimes": {
+  "windows-native": {
+   "description": "TBDub V1.1 Student on Windows with an NVIDIA GPU (separate venv, pinned checkout, local weights)",
+   "python": "D:\\tbdub\\venv\\Scripts\\python.exe",
+   "upstream_dir": "D:\\tbdub\\TBDub",
+   "models_dir": "D:\\tbdub\\checkpoints",
+   "ffmpeg": "D:\\tbdub\\ffmpeg\\ffmpeg.exe",
+   "ffprobe": "D:\\tbdub\\ffmpeg\\ffprobe.exe",
+   "memory_mode": "stream",
+   "timeout_minutes": 60,
+   "limits": {
+    "max_seconds": 20,
+    "max_source_pixels": 2073600,
+    "max_source_frames": 750,
+    "max_source_bytes": 1073741824
+   }
+  },
+  "linux-native": {
+   "description": "Same on Linux",
+   "python": "/opt/tbdub/venv/bin/python",
+   "upstream_dir": "/opt/tbdub/TBDub",
+   "models_dir": "/opt/tbdub/checkpoints",
+   "ffmpeg": "/usr/bin/ffmpeg",
+   "ffprobe": "/usr/bin/ffprobe",
+   "memory_mode": "stream"
+  }
+ }
+}

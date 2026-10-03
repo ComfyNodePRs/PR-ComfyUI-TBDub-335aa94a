@@ -1,0 +1,26 @@
+ComfyUI-TBDub
+Copyright 2026 hiroki-abe-58
+
+This product is an unofficial community integration. It is not affiliated with or endorsed by the TBDub
+authors (TaoLiveAIGC), the X-Dub authors (Kling), DiffSynth-Studio (ModelScope), Meta (HuBERT), Google
+(MediaPipe), Alibaba (Wan), Hugging Face or Comfy Org.
+
+This repository contains no model weights and no upstream code, and does not download anything at run
+time. At run time it imports an unmodified checkout of TaoLiveAIGC/TBDub (Apache License 2.0; derived from
+KlingAIResearch/X-Dub and DiffSynth-Studio, see that repository's NOTICE.md) that the administrator installs
+separately, and loads files the administrator downloads (see docs/LICENSING.md): TaoLiveAIGC/TBDub
+(tbdub_student.safetensors, null_prompt_emb.pt, config.json; Apache License 2.0), KlingTeam/X-Dub
+(Wan2.2_VAE.safetensors; Apache License 2.0), facebook/hubert-large-ll60k (Apache License 2.0) and the
+MediaPipe Face Landmarker model face_landmarker.task (Apache License 2.0).
+
+runtime/tbdub_patches.py applies run-time patches to the upstream code (listed at the top of that file).
+Its StreamingSafeOpen reads the safetensors file format (Apache License 2.0, Hugging Face); its patched
+causal-convolution forward repeats the padding logic of CausalConv3d in DiffSynth-Studio's Wan VAE as
+shipped in TBDub (Apache License 2.0). runtime/tbdub_job.py calls the official inference.py functions of
+TBDub (Copyright the TBDub authors, Apache License 2.0) unchanged.
+
+The process-control, configuration and test code is adapted from ComfyUI-LeapTalk, ComfyUI-MonarchRT and
+ComfyUI-CausalForcing (https://github.com/hiroki-abe-58), Copyright 2026 hiroki-abe-58, Apache License 2.0.
+
+The demo media of the release are AI-generated: the portrait video and the speech come from the public
+ComfyUI-LeapTalk v0.1.0 release (SDXL portrait, Kokoro-82M speech; see docs/LICENSING.md).

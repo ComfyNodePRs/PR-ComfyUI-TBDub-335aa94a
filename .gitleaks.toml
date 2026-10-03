@@ -1,0 +1,9 @@
+# gitleaks configuration: the default rules, plus one allowlisted file.
+# runtime/upstream_manifest.json holds SHA-256 content hashes of the pinned upstream files (public, not secrets),
+# which match the generic-api-key rule.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "SHA-256 hashes of pinned upstream files"
+paths = ['''(^|/)runtime/upstream_manifest\.json$''']

@@ -1,0 +1,128 @@
+{
+ "comfyui": "v0.38.0 (6b747c0428c343e1417219641db93a4fb7cb69ae), --cpu, 127.0.0.1",
+ "tests": {
+  "comfy_g5_full_5s": {
+   "status": "success",
+   "wall_s": 101.6,
+   "interrupt_sent_at_s": null,
+   "errors": [],
+   "events": [
+    "execution_success"
+   ]
+  },
+  "comfy_g8_cancel": {
+   "status": "error",
+   "wall_s": 34.5,
+   "interrupt_sent_at_s": 30.5,
+   "errors": [],
+   "events": [
+    "execution_interrupted"
+   ]
+  },
+  "comfy_g8_timeout": {
+   "status": "error",
+   "wall_s": 67.2,
+   "interrupt_sent_at_s": null,
+   "errors": [
+    "runtime job exceeded 60 s\n"
+   ],
+   "events": [
+    "execution_error"
+   ]
+  },
+  "comfy_api_pre_canvas": {
+   "status": "success",
+   "wall_s": 16.3,
+   "interrupt_sent_at_s": null,
+   "errors": [],
+   "events": [
+    "execution_success"
+   ]
+  },
+  "comfy_api_pre_noface": {
+   "status": "error",
+   "wall_s": 11.2,
+   "interrupt_sent_at_s": null,
+   "errors": [
+    "runtime job failed (invalid job or input): JobError: face preprocessing failed: MediaPipe detected no face in the video.\n"
+   ],
+   "events": [
+    "execution_error"
+   ]
+  },
+  "comfy_api_pre_twofaces": {
+   "status": "error",
+   "wall_s": 14.2,
+   "interrupt_sent_at_s": null,
+   "errors": [
+    "runtime job failed (invalid job or input): JobError: more than one face was detected in 100 frame(s) (first: [0, 1, 2, 3, 4]); TBDub dubs one person. Crop the video to one person, or set multiple_faces to highest_score (the official behaviour: the most confident face per frame)\n"
+   ],
+   "events": [
+    "execution_error"
+   ]
+  },
+  "comfy_api_crop_30fps_refuse": {
+   "status": "error",
+   "wall_s": 3.1,
+   "interrupt_sent_at_s": null,
+   "errors": [
+    "runtime job failed (invalid job or input): JobError: the source runs at 30/1 fps (r_frame_rate 30/1); TBDub needs 25 fps. Set fps_policy to resample_to_25 or convert the video first\n"
+   ],
+   "events": [
+    "execution_error"
+   ]
+  },
+  "comfy_api_pingpong_refuse": {
+   "status": "error",
+   "wall_s": 11.2,
+   "interrupt_sent_at_s": null,
+   "errors": [
+    "runtime job failed (invalid job or input): JobError: the source has 100 frames after start_frame but the speech needs 185; the official script would repeat the source forward/backward (ping-pong). Use a longer source or a shorter speech, or set allow_pingpong\n"
+   ],
+   "events": [
+    "execution_error"
+   ]
+  },
+  "comfy_api_twofaces_generate": {
+   "status": "error",
+   "wall_s": 14.2,
+   "interrupt_sent_at_s": null,
+   "errors": [
+    "runtime job failed (invalid job or input): JobError: more than one face was detected in 100 frame(s) (first: [0, 1, 2, 3, 4]); TBDub dubs one person. Crop the video to one person, or set multiple_faces to highest_score (the official behaviour: the most confident face per frame)\n"
+   ],
+   "events": [
+    "execution_error"
+   ]
+  },
+  "comfy_api_crop_30fps_2s": {
+   "status": "success",
+   "wall_s": 52.1,
+   "interrupt_sent_at_s": null,
+   "errors": [],
+   "events": [
+    "execution_success"
+   ]
+  },
+  "comfy_api_doctor_light": {
+   "status": "success",
+   "wall_s": 7.1,
+   "interrupt_sent_at_s": null,
+   "errors": [],
+   "events": [
+    "execution_success"
+   ]
+  },
+  "comfy_api_doctor_deep": {
+   "status": "success",
+   "wall_s": 16.2,
+   "interrupt_sent_at_s": null,
+   "errors": [],
+   "events": [
+    "execution_success"
+   ]
+  },
+  "parent_exit": {
+   "note": "test ComfyUI killed 35 s into a job (during clip 1): the 2 runtime processes were gone within ~5 s (Job Object, kill on close); no result written"
+  }
+ }
+}

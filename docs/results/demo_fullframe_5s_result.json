@@ -1,0 +1,278 @@
+{
+ "memory_mode": "stream",
+ "decode_mode": "frame_chunks",
+ "patches": {
+  "P1": "safetensors weights read with plain file reads instead of a copy-on-write file mapping (same bytes)",
+  "P2": "memory_mode=stream: DiT layers read from the checkpoint right before use (DiffSynth disk VRAM management; the DiT key converter returns the identity for DiskMap's name table, valid because proj_in has 4096 inputs, checked from the header); VAE and HuBERT resident",
+  "P3": "MediaPipe worker passes face_landmarker.task as model_asset_buffer (absolute model paths fail on Windows with MediaPipe 0.10.21)",
+  "P4": "decode_mode=frame_chunks: the VAE decoder's causal 3D convolutions run one output frame per call (same math, about half the decode memory); NOT bit-identical to the official decode (measured max |diff| 0.031 = 4/255, mean 0.0008 on [-1, 1])"
+ },
+ "settings": {
+  "inference_mode": "student",
+  "num_student_steps": 2,
+  "sigma_shift": 1.0,
+  "motion_from_latents": true,
+  "student_first_clip_padding": true,
+  "cfg_merge": false,
+  "replace_border_latents": true,
+  "replace_border_width": 1,
+  "seed": 42,
+  "clip_seeds": [
+   42,
+   43
+  ],
+  "dtype": "bf16 (DiT, VAE), fp32 (HuBERT)",
+  "resolution": [
+   512,
+   512
+  ],
+  "fps": 25,
+  "video_crf": 10,
+  "face_mode": "full_frame"
+ },
+ "plan": {
+  "output_frames": 126,
+  "audio_frames_floor": 126,
+  "clip_grid_length": 149,
+  "clips": 2,
+  "frames_per_clip": 77,
+  "motion_frames": 5,
+  "stride": 72,
+  "reference_frames_needed": 144,
+  "source_frames_after_start": 150,
+  "start_frame": 0,
+  "pingpong_frames_in_output": 0,
+  "pingpong_frames_reference_only": 0,
+  "note": "output frames = min(floor(audio_seconds*25), clip grid) as in the official script; start_frame skips source frames only, the driving audio always starts at 0"
+ },
+ "counts": {
+  "clips": 2,
+  "dit_calls": 4,
+  "vae_encode_calls": 3,
+  "vae_decode_calls": 1,
+  "hubert_feature_calls": 1
+ },
+ "per_clip": [
+  {
+   "clip": 1,
+   "seconds": 15.056,
+   "dit_calls": 2,
+   "seed": 42,
+   "audio_start": -5,
+   "motion_from": "pre-roll frames"
+  },
+  {
+   "clip": 2,
+   "seconds": 13.532,
+   "dit_calls": 2,
+   "seed": 43,
+   "audio_start": 67,
+   "motion_from": "latents"
+  }
+ ],
+ "faces": {
+  "mode": "full_frame",
+  "backend": "mediapipe_full_range_sparse_v2",
+  "mediapipe": "0.10.21",
+  "delegate": "CPU",
+  "frames": 150,
+  "detected_frames": 150,
+  "landmark_frames": 150,
+  "interpolated_frames": 0,
+  "crop_mode": 1,
+  "frames_with_multiple_faces": 0,
+  "first_multiple_face_frames": [],
+  "multiple_faces_policy": "refuse",
+  "first_bbox": [
+   473,
+   226,
+   893,
+   646
+  ],
+  "seconds": 8.16
+ },
+ "source": {
+  "file": "source.mp4",
+  "bytes": 1477629,
+  "container": "mov,mp4,m4a,3gp,3g2,mj2",
+  "codec": "h264",
+  "width": 1280,
+  "height": 720,
+  "rotation": 0,
+  "frames": 150,
+  "r_frame_rate": "25/1",
+  "avg_frame_rate": "25/1",
+  "seconds": 6.0,
+  "constant_25fps": true,
+  "audio_streams_ignored": 1
+ },
+ "fps": {
+  "converted": false
+ },
+ "frames": {
+  "frames": 126,
+  "width": 1280,
+  "height": 720,
+  "padded_to_even": false,
+  "frames_sha256": "6f7cf81254fa77a106eb3479bee8cc4bb9b437636e6f78a0acd7a353060533d2",
+  "encode_s": 1.331
+ },
+ "verify": {
+  "video": {
+   "codec": "h264",
+   "frames": 126,
+   "width": 1280,
+   "height": 720,
+   "fps": 25,
+   "seconds": 5.04,
+   "pix_fmt": "yuv420p"
+  },
+  "audio": {
+   "codec": "aac",
+   "sample_rate": 24000,
+   "channels": 1,
+   "decoded_seconds": 5.0773,
+   "driving_seconds": 5.06,
+   "extends_past_last_frame_s": 0.0373
+  }
+ },
+ "audio": {
+  "driving_seconds": 5.06,
+  "muxed": "whole driving audio, AAC 192 kb/s, no -shortest",
+  "source_audio": "dropped"
+ },
+ "attention_backend": "torch_sdpa",
+ "weights": {
+  "dit": "tbdub_student.safetensors (BF16, complete Student checkpoint)",
+  "vae": "Wan2.2_VAE.safetensors (BF16)",
+  "audio_encoder": "hubert-large-ll60k (FP32, layers 9-12)",
+  "prompt_embedding": "null_prompt_emb.pt (weights_only=True)",
+  "audio_proj_in": [
+   1536,
+   4096
+  ],
+  "stream_coverage": {
+   "parameters": 1241,
+   "disk_backed": 1241,
+   "not_disk_backed": [],
+   "not_disk_backed_count": 0,
+   "non_meta_parameters": [],
+   "non_meta_count": 0,
+   "persistent_buffers": {
+    "audio_embedding.module.layers.0.pos_embed.pe": {
+     "device": "cuda:0",
+     "dtype": "bfloat16"
+    },
+    "audio_embedding.module.layers.1.pos_embed.pe": {
+     "device": "cuda:0",
+     "dtype": "bfloat16"
+    },
+    "audio_embedding.module.layers.2.pos_embed.pe": {
+     "device": "cuda:0",
+     "dtype": "bfloat16"
+    },
+    "audio_embedding.module.layers.3.pos_embed.pe": {
+     "device": "cuda:0",
+     "dtype": "bfloat16"
+    }
+   },
+   "buffers_from_checkpoint": [
+    "audio_embedding.module.layers.0.pos_embed.pe",
+    "audio_embedding.module.layers.1.pos_embed.pe",
+    "audio_embedding.module.layers.2.pos_embed.pe",
+    "audio_embedding.module.layers.3.pos_embed.pe"
+   ],
+   "buffers_not_from_checkpoint": []
+  }
+ },
+ "memory": {
+  "admission": {
+   "prediction": {
+    "memory_mode": "stream",
+    "decode_mode": "frame_chunks",
+    "decoded_frames": 149,
+    "host_frames_gib": 0.5,
+    "stages": {
+     "load": 7.69,
+     "denoise": 10.39,
+     "vae_encode": 10.39,
+     "final_decode": 13.12,
+     "after_decode": 8.29
+    },
+    "peak_gib": 13.12
+   },
+   "process_private_now_gib": 3.11,
+   "additional_gib": 10.01,
+   "snapshot": {
+    "measurable": true,
+    "source": "GetPerformanceInfo",
+    "t": 1104601.14,
+    "total_gib": 63.39,
+    "available_gib": 22.67,
+    "commit_gib": 76.08,
+    "commit_limit_gib": 93.28,
+    "commit_pct": 81.56,
+    "commit_enforced": true
+   },
+   "decision": "ok: 76.1 + 10.0 GiB <= 86.6 GiB; available 22.7 GiB",
+   "admitted": true
+  },
+  "process_peak_private_gib": 12.979,
+  "system_commit_at_start_gib": 76.08,
+  "system_commit_peak_gib": 85.98,
+  "cuda_phases": {
+   "load": {
+    "peak_allocated_gib": 2.507,
+    "peak_reserved_gib": 2.516
+   },
+   "denoise_clips": {
+    "peak_allocated_gib": 5.807,
+    "peak_reserved_gib": 6.24
+   },
+   "final_decode": {
+    "peak_allocated_gib": 5.838,
+    "peak_reserved_gib": 7.824,
+    "reserved_after_release_gib": 2.234
+   }
+  }
+ },
+ "timings": {
+  "import_s": 3.781,
+  "preprocess_s": 8.161,
+  "load_s": 2.126,
+  "final_decode_s": 25.006,
+  "generate_s": 80.725,
+  "verify_s": 1.344,
+  "total_s": 98.121
+ },
+ "final_latents": {
+  "shape": [
+   1,
+   48,
+   38,
+   32,
+   32
+  ],
+  "dtype": "bfloat16",
+  "sha256": "ba670424266d63bb282228add6891d9b209e868e20eaa4c56753957c7751b420"
+ },
+ "upstream": {
+  "repository": "https://github.com/TaoLiveAIGC/TBDub",
+  "commit": "19e18e4ba8e2a19e6716cb38110ee2de1dae9bb3",
+  "files_checked": 38
+ },
+ "versions": {
+  "python": "3.10.20",
+  "torch": "2.9.0+cu128",
+  "transformers": "5.1.0",
+  "diffusers": "0.36.0",
+  "safetensors": "0.7.0",
+  "mediapipe": "0.10.21",
+  "numpy": "1.26.4",
+  "opencv-contrib-python": "4.10.0.84",
+  "imageio-ffmpeg": "0.6.0",
+  "cuda": "12.8",
+  "gpu": "NVIDIA GeForce RTX 5090"
+ },
+ "sha256": "e36c8bfbb0b32778f5c71de4559e9309040574aa35d55ca39ab8aeb5ceb5cda6"
+}
