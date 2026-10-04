@@ -16,9 +16,10 @@ MEMORY_HELP = (
     "the runtime's configured mode."
 )
 DECODE_HELP = (
-    "official: the upstream VAE decode (needs ~15 GiB more memory during the final decode). frame_chunks: the decoder's "
-    "3D convolutions run one frame at a time (patch P4, about half the decode memory); NOT bit-identical to the official "
-    "decode (measured max difference 4/255, mean 0.2/255)."
+    "official: the upstream VAE decode (needs several GiB more memory during the final decode; one run passed 20.5 GiB process "
+    "memory before it was stopped). frame_chunks (opt-in): the decoder's "
+    "3D convolutions run one frame at a time (patch P4, about half the decode memory); changes the output, NOT bit-identical "
+    "to the original decoder (on random latents at 256-320 px: max about 4 levels of 255, mean about 0.1; 512x512 not measured)."
 )
 FACE_HELP = (
     "full_frame: find the face with MediaPipe (CPU), dub the 512x512 crop and paste it back into the original frames. "

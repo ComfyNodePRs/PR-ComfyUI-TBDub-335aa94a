@@ -2,20 +2,27 @@
 
 The upstream files are not edited; every change below is applied in memory by the runtime scripts
 (``tbdub_job.py``, ``tbdub_doctor.py``) and by ``tools/official_reference.py`` and is listed in each
-job report. None of them changes what the model computes.
+job report. Not editing the upstream files is not the same as not changing the computation: P4 changes
+the decoded output (not bit-identical), and for P1-P3 only what is stated below was checked.
 
 P1  Weight reader (Windows commit). ``safetensors`` 0.7 ``safe_open`` maps the whole file copy-on-write
     on Windows; for the 12.6 GB Student checkpoint that adds about 11.8 GiB to the system commit charge
     for as long as the file is open (measured). ``StreamingSafeOpen`` is a minimal stand-in for
     ``safe_open(path, framework="pt", device=...)`` that parses the safetensors header and reads each
-    tensor with ordinary file reads. The bytes are identical; only how they are read differs.
+    tensor with ordinary file reads. Checked: same bytes as ``safetensors`` for every tensor of the VAE file, and the
+    DiT header layout; only how the bytes are read differs.
 P2  Memory mode ``stream``: the DiT is loaded with DiffSynth's own "disk" VRAM management, so the BF16
     weights of every layer are read from the checkpoint right before the layer runs and freed after it.
     The VAE and HuBERT stay on the GPU. ``resident`` is the upstream default (everything on the GPU).
+    Checked: every parameter is read from the checkpoint, and the one DiT call that was compared was bit-identical
+    to an independent block-by-block evaluation; a whole stream job was not compared with a resident job.
 P3  MediaPipe on Windows: MediaPipe 0.10.21 cannot open an absolute ``model_asset_path`` on Windows
     ("Unable to open file at .../site-packages/E:\\..."). The official worker subprocess is started as
     ``tbdub_mediapipe_worker.py``, which passes the same model file as ``model_asset_buffer`` and then
-    runs the official ``_preprocess_video_in_process`` unchanged.
+    runs the official ``_preprocess_video_in_process`` unchanged (same model bytes; not compared with another OS).
+P4  ``decode_mode=frame_chunks`` (opt-in): the VAE decoder's causal 3D convolutions run one output frame per
+    call. This changes the decoded output (not bit-identical); see ``install_decoder_conv_chunks`` and
+    docs/MEMORY.md for what was measured.
 """
 
 from __future__ import annotations
@@ -33,8 +40,10 @@ PATCHES = {
     "converter returns the identity for DiskMap's name table, valid because proj_in has 4096 inputs, checked from the header); "
     "VAE and HuBERT resident",
     "P3": "MediaPipe worker passes face_landmarker.task as model_asset_buffer (absolute model paths fail on Windows with MediaPipe 0.10.21)",
-    "P4": "decode_mode=frame_chunks: the VAE decoder's causal 3D convolutions run one output frame per call (same math, about half "
-    "the decode memory); NOT bit-identical to the official decode (measured max |diff| 0.031 = 4/255, mean 0.0008 on [-1, 1])",
+    "P4": "decode_mode=frame_chunks (opt-in): the VAE decoder's causal 3D convolutions run one output frame per call (about half "
+    "the decode memory); changes the output, NOT bit-identical to the original decoder: on seeded random latents at 256x256 and 320x320 "
+    "the max |diff| on the clamped [-1, 1] output was 0.018-0.031 (about 2.2-4.0 levels on a 0-255 scale before the uint8 cast), "
+    "mean about 0.0008 (about 0.1 level); not measured at 512x512 or on real-video latents",
 }
 DECODE_MODES = ("official", "frame_chunks")
 MEDIAPIPE_WORKER = Path(__file__).resolve().parent / "tbdub_mediapipe_worker.py"
@@ -369,9 +378,10 @@ def install_decoder_conv_chunks(vae, frames_per_call: int = 1) -> int:
     """P4 (decode memory): in the Wan2.2 VAE *decoder*, every causal 3D convolution is evaluated for at most
     ``frames_per_call`` output frames per call and the outputs are concatenated along time. A temporal convolution
     with stride 1 computes output frame j only from padded input frames j..j+kt-1, so the slices are the same
-    mathematical operation; the peak memory of the convolution (which dominates the final decode) shrinks with the
-    number of frames per call. Whether the result is bit-identical on a given GPU/library stack is *measured*
-    (tools/verify_decode_chunks.py), not assumed. Returns the number of patched convolutions."""
+    mathematical operation, but the floating-point result is not: on the reference machine (torch 2.9.0+cu128, RTX 5090)
+    the decoded output was NOT bit-identical to the original decoder (tools/verify_decode_chunks.py; numbers in
+    docs/MEMORY.md). The peak memory of the convolution (which dominates the final decode) shrinks with the number of
+    frames per call. Returns the number of patched convolutions."""
     import torch
     import torch.nn.functional as F
     from diffsynth.models.wan_video_vae import CausalConv3d

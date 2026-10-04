@@ -31,7 +31,7 @@ what its own process already holds). Values that cannot be measured refuse the s
 | HuBERT large, FP32 | 1.18 | header |
 | one DiT call (single branch, 10,240 tokens) | ~3.4 | measured, reserved |
 | VAE encode of a 77-frame clip | ~3.9 | measured |
-| final VAE decode, official | ~13-15 | VAE-only probes 3.3 GiB at 16x16 latents, 5.1 at 20x20 (constant in length); a full job passed 20.5 GiB before the guard stopped it |
+| final VAE decode, official | at least 14.5 (full peak unknown) | VAE-only probes 3.3 GiB at 16x16 latents, 5.1 at 20x20 (constant in length; ~13 by extrapolation to 32x32); in the one full job the process passed 20.5 GiB (+14.5 over the loaded process) before the guard stopped it |
 | final VAE decode, `frame_chunks` (P4) | ~7.5 | two full jobs: 7.39 and 7.50 GiB over the loaded process |
 | `safe_open` of the 12.6 GB Student file | +11.8 | measured: safetensors 0.7 maps the whole file copy-on-write on Windows (avoided by P1) |
 
@@ -39,8 +39,8 @@ The final decode runs one latent frame at a time with a causal cache, so its pea
 what grows is the CPU side after it (decoded frames, the official colour correction's float64 arrays, the encoder
 input: ~0.0145 GiB per output frame, plus pasted full frames in `full_frame` mode). The wrapper releases the
 decoder's cached CUDA blocks before that CPU stage, and releases HuBERT after the first clip (the official loop
-computes the HuBERT features once and reuses them); neither changes any value - the outputs were byte-identical
-with and without.
+computes the HuBERT features once and reuses them). Neither is meant to change any value; in the runs compared with and
+without them (cropped 4.1 s; full frame 5 s) the latents and output frames were identical.
 
 ## Modes
 
@@ -51,12 +51,14 @@ with and without.
 
 | decode_mode | final decode | difference to the official decode |
 | --- | --- | --- |
-| `official` (default) | upstream | - (not run end to end on the test machine: ~20.5 GiB process peak) |
-| `frame_chunks` | decoder 3D convolutions one output frame per call (patch P4) | not bit-identical: max 4/255, mean ~0.2/255 on decoded frames ([results/decode_memory_and_p4.json](results/decode_memory_and_p4.json)) |
+| `official` (default) | upstream | - (not run end to end on the test machine: the one attempt passed 20.5 GiB process memory before the guard stopped it; its full peak is unknown) |
+| `frame_chunks` | decoder 3D convolutions one output frame per call (patch P4) | changes the output, not bit-identical; see below |
 
-`stream` was verified to compute exactly what the resident model computes: every DiT parameter comes from the
-checkpoint (1241/1241 disk-backed, the four positional-encoding buffers loaded from the checkpoint), and one DiT call
-was bit-identical to an independent block-by-block evaluation with plain modules ([results/stream_mode_gates.json](results/stream_mode_gates.json)).
+What was checked for `stream`: every DiT parameter comes from the checkpoint (1241/1241 disk-backed, the four
+positional-encoding buffers loaded from the checkpoint), and the one DiT call that was compared (first clip, first
+step) was bit-identical to an independent block-by-block evaluation with plain modules
+([results/stream_mode_gates.json](results/stream_mode_gates.json)). `resident` itself was not run, so there is no direct
+stream-vs-resident comparison of a whole job.
 It costs time: each DiT call reads 11.7 GiB from the checkpoint (~5.5 s per call here, 2 calls per clip).
 
 The upstream `--cpu-offload` mode is not offered: it keeps host copies of the weights, which on Windows are commit
@@ -68,3 +70,19 @@ as well (~30 GiB here), so it does not help when commit is the limit.
 final decode, after decode). Against the runs: 13.12 predicted vs 12.98 measured (full frame 5 s), 14.38 vs 13.68
 (cropped 4.1 s, HuBERT not yet released). Every guarded attempt, including refusals and the one guard stop, is in
 [results/gpu_attempts.json](results/gpu_attempts.json).
+
+## P4 (`frame_chunks`) compared with the original decoder
+
+VAE-only, both decoders on the same seeded *random* latents in one process ([results/decode_memory_and_p4.json](results/decode_memory_and_p4.json)).
+The decoder output is clamped to [-1, 1]; the official conversion to 8 bit is `(x + 1) * 127.5` followed by a uint8 cast
+(truncation), so 1 unit on [-1, 1] = 127.5 levels on a 0-255 scale.
+
+| latents (H x W x frames) | output | max abs diff on [-1, 1] | same on a 0-255 scale | mean abs diff | values that differ |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 16 x 16 x 3 | 256 x 256 x 9 | 0.0176 | 2.24 | 0.00066 (0.085 level) | 45 % |
+| 16 x 16 x 8 | 256 x 256 x 29 | 0.0234 | 2.99 | 0.00074 (0.095 level) | 50 % |
+| 20 x 20 x 8 | 320 x 320 x 29 | 0.0311 | 3.97 | 0.00083 (0.106 level) | 53 % |
+
+The maximum grew with the resolution, so these values are not a bound for 512 x 512. Not measured: differences after
+the uint8 conversion, real-video latents, and the full 512 x 512 output - that comparison is still pending because the
+original decoder did not fit the host memory (commit) budget.

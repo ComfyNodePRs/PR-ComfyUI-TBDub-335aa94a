@@ -14,7 +14,7 @@ image.
 ![Source video next to the TBDub result driven by new speech (AI-generated, fictional person, synthetic voice)](docs/img/tbdub_demo_side_by_side.gif)
 
 *AI-generated demo (fictional person, synthetic voice; no real person). Left: the source video. Right: TBDub
-driven by a new sentence. With sound:
+driven by a new sentence (generated with `memory_mode=stream` + `decode_mode=frame_chunks`, see below). With sound:
 [side-by-side](https://github.com/hiroki-abe-58/ComfyUI-TBDub/releases/download/v0.1.0/tbdub_demo_a_side_by_side_5s.mp4),
 [full 1280x720 result](https://github.com/hiroki-abe-58/ComfyUI-TBDub/releases/download/v0.1.0/tbdub_demo_a_fullframe_5s.mp4).*
 
@@ -43,7 +43,7 @@ group). Importing the node loads no CUDA, no model and no upstream code.
 | Runtime | native Windows venv, Python 3.10.20, torch 2.9.0+cu128, mediapipe 0.10.21 (CPU), `runtime/requirements-runtime.lock.txt` |
 | Upstream | TaoLiveAIGC/TBDub `19e18e4ba8e2a19e6716cb38110ee2de1dae9bb3` (file hashes checked on every job) |
 | Weights | TBDub V1.1 Student, Wan2.2 VAE, HuBERT large, Face Landmarker - pinned revisions in [docs/SETUP.md](docs/SETUP.md) |
-| Not tested | Linux / macOS with real weights, the Teacher model, videos longer than ~10 s, `memory_mode=resident` and `decode_mode=official` end to end (see below) |
+| Not tested | Linux / macOS with real weights, the Teacher model, videos longer than ~10 s, `memory_mode=resident` and `decode_mode=official` end to end, an end-to-end comparison with an unpatched upstream run (see below) |
 
 Measured on that machine with the demo above (full frame 1280x720, 5.06 s of new speech -> 126 frames,
 2 clips; `stream` + `frame_chunks`; [docs/results/demo_fullframe_5s_result.json](docs/results/demo_fullframe_5s_result.json)):
@@ -54,26 +54,42 @@ These numbers describe one machine and one input, not a benchmark.
 ### Memory modes and the run-time patches
 
 On the test machine other applications already held ~70 GiB of the 93 GiB Windows commit limit, so the
-upstream default (everything resident on the GPU: ~20 GiB more, ~29 GiB while loading) and `--cpu-offload`
-(~30 GiB) could not be run within the memory rule this project uses (start only if commit + prediction stays
-2 GiB under 95 % of the limit; stop the job if commit stays >= 95 % for 5 s). The integration therefore adds
-explicit, documented options. Nothing in the upstream checkout is edited; the patches are applied at run time
-and listed in every job report ([runtime/tbdub_patches.py](runtime/tbdub_patches.py), [docs/MEMORY.md](docs/MEMORY.md)):
+upstream default (everything resident on the GPU; estimated ~20 GiB more, ~29 GiB while loading) and
+`--cpu-offload` (estimated ~30 GiB) could not be run within the memory rule this project uses (start only if
+commit + prediction stays 2 GiB under 95 % of the limit; stop the job if commit stays >= 95 % for 5 s). The
+integration therefore adds explicit, documented options. The upstream files are not edited; the patches are applied
+in memory at run time and listed in every job report ([runtime/tbdub_patches.py](runtime/tbdub_patches.py),
+[docs/MEMORY.md](docs/MEMORY.md)). **Not editing the upstream files is not the same as not changing the
+computation**: P4 changes the decoded output, and for P1-P3 the table states only what was checked.
 
-| | what it does | effect on the result |
+| | what it does | what was checked |
 | --- | --- | --- |
-| P1 | reads safetensors weights with plain file reads (safetensors 0.7 maps the whole 12.6 GB file copy-on-write on Windows: +11.8 GiB commit while open) | none (same bytes; checked tensor by tensor) |
-| P2 `memory_mode=stream` (default) | the Student DiT stays in its file; each layer's BF16 weights are read right before the layer runs (DiffSynth's own disk mode, plus two fixes for TBDub: identity key table, checkpoint buffers) | none: one DiT call was **bit-identical** to an independent block-by-block evaluation; ~5.5 s per DiT call instead of resident speed |
-| P3 | MediaPipe 0.10.21 on Windows cannot open an absolute `.task` path; the official worker gets the same model as bytes | none |
-| P4 `decode_mode=frame_chunks` | the VAE decoder's 3D convolutions run one frame per call (about half the decode memory) | **not bit-identical** to the official decode: max difference 4/255, mean ~0.2/255 (measured at 256/320 px) |
+| P1 | reads safetensors weights with plain file reads (safetensors 0.7 maps the whole 12.6 GB file copy-on-write on Windows: +11.8 GiB commit while open) | same bytes as `safetensors`: every tensor of the VAE file compared; for the DiT file, the header layout and the tensors used in the runs below |
+| P2 `memory_mode=stream` (default) | the Student DiT stays in its file; each layer's BF16 weights are read right before the layer runs (DiffSynth's own disk mode, plus two fixes for TBDub: identity key table, checkpoint buffers) | all 1241 parameters come from the checkpoint; the one DiT call that was compared (first clip, first step) was **bit-identical** to an independent block-by-block evaluation with plain modules; ~5.5 s per DiT call |
+| P3 | MediaPipe 0.10.21 on Windows cannot open an absolute `.task` path; the official worker gets the same model file as bytes | same model bytes; not compared with a run on another OS |
+| P4 `decode_mode=frame_chunks` (opt-in) | the VAE decoder's 3D convolutions run one frame per call (about half the decode memory) | **changes the output; not bit-identical** to the original decoder (details below) |
 
-`decode_mode=official` (the node default) is the upstream decode; it needs ~15 GiB more memory during the
-final decode than `frame_chunks` and could not be run end to end on the test machine. `memory_mode=resident`
-is the upstream default placement; it was not run either. The example workflow uses `frame_chunks`.
+P4 was compared with the original decoder on the same seeded *random* latents at 256x256 (16x16 latents, 3 and 8
+latent frames) and 320x320 (20x20 latents, 8 latent frames). On the decoder's clamped [-1, 1] output the maximum
+absolute difference was 0.018 / 0.023 / 0.031 (about 2.2 / 3.0 / 4.0 levels on a 0-255 scale before the uint8
+conversion) and the mean 0.0007-0.0008 (about 0.1 level); roughly half of all values differed. The difference grew
+with the resolution, so these numbers are not a bound for 512x512. Not measured: differences after the official
+uint8 conversion, real-video latents, and 512x512 - a direct comparison at the full output resolution is still
+pending because the original decoder did not fit the host memory (commit) budget
+([docs/results/decode_memory_and_p4.json](docs/results/decode_memory_and_p4.json)).
 
-With the same patches on both sides, the wrapper reproduced the official `inference.py` exactly: identical final
-latents and identical pre-encode frames for a cropped 1-clip run, a cropped 2-clip run and the full-frame demo
-(MediaPipe boxes, latents and all 126 pasted 1280x720 frames) - [docs/results/reference_parity.json](docs/results/reference_parity.json).
+`decode_mode=official` (the node default) is the upstream decode. In the one full job that tried it, the runtime
+process passed 20.5 GiB before the memory guard stopped it (the `frame_chunks` run of the same job peaked at 14.5 GiB),
+so its full peak is unknown; it could not be run end to end on the test machine. `memory_mode=resident` is the
+upstream default placement; it was not run either. The example workflow uses `frame_chunks`.
+
+**What the parity runs show.** The direct CLI reference (`tools/official_reference.py`, which calls the official
+`inference.py` `main()`) and the wrapper both used the same runtime patches P1-P4, including layer-wise weight
+streaming and `decode_mode=frame_chunks`. On the same inputs they gave identical final latents and identical
+pre-encode frames for a cropped 1-clip run, a cropped 2-clip run and the full-frame demo (MediaPipe boxes, latents and
+all 126 pasted 1280x720 frames) - [docs/results/reference_parity.json](docs/results/reference_parity.json). This shows
+that the wrapper reproduces that *patched* reference; it is not an end-to-end comparison with an unmodified upstream
+run (512x512 without the patches), which was not completed.
 
 ## Install
 
